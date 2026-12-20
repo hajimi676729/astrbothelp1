@@ -1,1 +1,16 @@
-{"name":"ojingjing","version":"1.0.0","private":true,"description":"哦鲸鲸 AstrBot 助手","scripts":{"sync":"npx cap sync"},"dependencies":{"@capacitor/android":"^6.1.2","@capacitor/core":"^6.1.2"},"devDependencies":{"@capacitor/cli":"^6.1.2"}}
+{
+  "name": "ojingjing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "哦鲸鲸 AstrBot 助手",
+  "scripts": {
+    "sync": "npx cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
