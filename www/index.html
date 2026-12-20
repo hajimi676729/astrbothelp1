@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#EDF2FF">
+<title>哦鲸鲸</title>
+<style>
+:root{
+  --bg1:#EDF2FF; --bg2:#F7F9FE;
+  --card:rgba(255,255,255,.88); --card-solid:#FFFFFF; --card2:#F4F6FC;
+  --glass:rgba(255,255,255,.75);
+  --text:#1E2433; --sub:#6E788D; --muted:#9AA3B5;
+  --border:#E3E8F4; --divider:#EDF0F7;
+  --primary:#5C6FF4; --primary2:#6B7CFF;
+  --bubbleBot:#FFFFFF; --bubbleMe:#5C6FF4;
+  --fontSize:15px;
+  --blur:10px;
+}
+body.dark{
+  --bg1:#111622; --bg2:#161C2B;
+  --card:rgba(30,38,56,.9); --card-solid:#1E2638; --card2:#263047;
+  --glass:rgba(24,30,46,.78);
+  --text:#EEF2FF; --sub:#A3AEC6; --muted:#7B87A1;
+  --border:#323D57; --divider:#2A334A;
+  --bubbleBot:#232C42; --bubbleMe:#5C6FF4;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;padding:0;height:100%;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 100%);color:var(--text);font-size:var(--fontSize);overflow:hidden}
+#app{max-width:480px;margin:0 auto;height:100%;position:relative;overflow:hidden;isolation:isolate}
+
+/* 背景层：不用 backdrop-filter，改用双层透明渐变+图片模拟虚化 */
+.bg-layer{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center;transition:opacity .3s}
+.bg-layer::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(237,242,255,.78),rgba(247,249,254,.9));pointer-events:none}
+body.dark .bg-layer::after{background:linear-gradient(180deg,rgba(17,22,34,.82),rgba(22,28,43,.92))}
+#bgHome{opacity:1;background-image:url('bg_home.jpg'),linear-gradient(180deg,#EDF2FF,#F7F9FE)}
+#bgSettings{opacity:0;background-image:url('bg_set.jpg'),linear-gradient(180deg,#EDF2FF,#F7F9FE)}
+body.on-settings #bgHome{opacity:0}
+body.on-settings #bgSettings{opacity:1}
+
+/* 页面过渡：保留淡入上滑 */
+.v{display:none;height:100%;overflow-y:auto;padding:14px 16px 96px;position:relative;z-index:1;opacity:0;transform:translateY(10px)}
+.v.on{display:block;opacity:1;transform:translateY(0);animation:pageIn .24s ease}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+#chat.v{display:none;padding:0;height:100%;flex-direction:column;background:transparent;overflow:hidden}
+#chat.v.on{display:flex;animation:pageIn .24s ease}
+
+.av{border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;overflow:hidden;flex-shrink:0}
+.av img{width:100%;height:100%;object-fit:cover}
+.dot{width:8px;height:8px;border-radius:50%;background:#4CD964;flex-shrink:0}
+.dot.off{background:#B0B8C9}
+.empty{text-align:center;color:var(--muted);font-size:14px;margin-top:44px}
+
+/* 首页 */
+.home-top{display:flex;align-items:center;gap:10px;margin:8px 0 14px}
+.me-av-wrap{position:relative;width:52px;height:52px;flex-shrink:0;cursor:pointer}
+.me-av-wrap .av{width:52px;height:52px;font-size:21px;border:none;box-shadow:0 4px 12px rgba(92,111,244,.25)}
+.me-dot{position:absolute;right:1px;bottom:1px;width:13px;height:13px;border-radius:50%;background:#4CD964;border:2px solid #fff}
+.me-dot.off{background:#B0B8C9}
+.me-info{flex:1;min-width:0;cursor:pointer}
+.me-name{font-size:18px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me-status-row{display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap}
+.qq-status{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--sub);background:rgba(255,255,255,.78);padding:2px 8px;border-radius:10px}
+body.dark .qq-status{background:rgba(38,48,71,.78)}
+.qq-status.on{color:#2eb85c;font-weight:700}
+.qq-status.warn{color:#e67e22;font-weight:700}
+.qq-status.btn{cursor:pointer;color:var(--primary);font-weight:700}
+.top-plus{width:36px;height:36px;border-radius:50%;background:var(--glass);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--text);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+
+#bots{display:flex;flex-direction:column;gap:10px;padding-right:4px}
+.card{background:var(--card);border-radius:16px;padding:10px 12px;box-shadow:0 3px 12px rgba(30,36,51,.06)}
+.bot{display:flex;align-items:center;cursor:pointer;width:100%;position:relative}
+.bot-av{position:relative;width:44px;height:44px;flex-shrink:0}
+.bot-av .av{width:44px;height:44px;font-size:18px}
+.bot-dot{position:absolute;top:-2px;left:-2px;width:10px;height:10px;border-radius:50%;background:#4CD964;border:2px solid var(--card-solid)}
+.bot-dot.off{background:#B0B8C9}
+.bot-main{flex:1;margin-left:10px;min-width:0}
+.bot-name{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bot-last{font-size:12.5px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bot-time{font-size:11.5px;color:var(--muted);align-self:flex-start;margin-left:6px;flex-shrink:0}
+.unread{position:absolute;right:-2px;bottom:-2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ff3b30;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--card-solid)}
+.mute-tag{font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:5px;padding:0 4px;margin-left:4px}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;width:calc(100% - 36px);max-width:444px;height:50px;border-radius:25px;background:var(--primary);color:#fff;border:none;font-size:15px;font-weight:800;box-shadow:0 8px 20px rgba(92,111,244,.34);z-index:9;cursor:pointer;transition:transform .15s}
+.fab:active{transform:translateX(-50%) scale(.97)}
+
+/* 表单 */
+.nav{display:flex;align-items:center;padding:6px 0 12px}
+.back{font-size:26px;width:34px;cursor:pointer;color:var(--text);line-height:1}
+.title{font-size:20px;font-weight:800}
+.pick{position:relative;width:100px;height:100px;margin:0 auto;cursor:pointer}
+.pv{width:88px;height:88px;margin:6px auto;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;overflow:hidden;border:none;box-shadow:0 6px 16px rgba(92,111,244,.25)}
+.pv img{width:100%;height:100%;object-fit:cover}
+.cam{position:absolute;right:6px;bottom:4px;width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+.tip{text-align:center;font-size:13px;color:var(--sub);margin:4px 0 14px}
+.st{font-size:14px;color:var(--sub);font-weight:600;margin:14px 0 8px 2px}
+.fl{font-size:13px;color:var(--sub);font-weight:600;margin-bottom:7px}
+.in{width:100%;height:44px;border-radius:13px;border:1px solid var(--border);background:var(--card2);padding:0 13px;font-size:15px;color:var(--text);outline:none}
+.in:focus{border-color:var(--primary)}
+.hr{height:1px;background:var(--divider);margin:12px 0}
+.row{display:flex;gap:12px;margin-top:16px}
+.btn{flex:1;height:46px;border-radius:14px;font-size:15px;font-weight:800;border:none;cursor:pointer;transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.bw{background:var(--card-solid);color:var(--text);box-shadow:0 2px 8px rgba(30,36,51,.08)}
+.bb{background:var(--primary);color:#fff;box-shadow:0 6px 16px rgba(92,111,244,.3)}
+.bd{background:#ffe9e9;color:#e5484d}
+.tut{margin-top:16px;font-size:13px;color:var(--sub);line-height:1.8}
+.tut h3{font-size:15px;color:var(--text);margin:0 0 8px}
+.chip{color:var(--primary);background:#E8EDFF;padding:1px 6px;border-radius:6px}
+
+/* 设置页 */
+#settings{background:transparent}
+.set-nav{display:flex;align-items:center;padding:4px 0 16px}
+.set-title{font-size:20px;font-weight:800;margin-left:6px}
+.set-card{background:var(--glass);border-radius:20px;padding:4px 14px;box-shadow:0 4px 18px rgba(30,36,51,.08);border:1px solid rgba(255,255,255,.5)}
+body.dark .set-card{border-color:rgba(255,255,255,.08)}
+.set-item{display:flex;align-items:center;padding:14px 2px;border-bottom:1px solid var(--divider);cursor:pointer}
+.set-item:last-child{border-bottom:none}
+.set-ico{width:38px;height:38px;border-radius:11px;background:rgba(92,111,244,.14);color:var(--primary);display:flex;align-items:center;justify-content:center;margin-right:12px;flex-shrink:0}
+.set-ico svg{width:19px;height:19px;stroke:var(--primary);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.set-txt{flex:1}
+.set-name{font-size:15.5px;font-weight:700;color:var(--text)}
+.set-desc{font-size:12px;color:var(--sub);margin-top:3px}
+.set-arrow{font-size:18px;color:#B6BFD0}
+.sub-box{display:none}
+.sub-box.on{display:block;animation:pageIn .2s ease}
+.opt-row{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;border-bottom:1px solid var(--divider)}
+.opt-row:last-child{border-bottom:none}
+.opt-label{font-size:15px;color:var(--text);font-weight:600}
+.opt-sub{font-size:12px;color:var(--sub);margin-top:2px}
+.switch{width:44px;height:25px;border-radius:13px;background:#CBD3E4;position:relative;cursor:pointer;transition:.2s;flex-shrink:0}
+.switch.on{background:var(--primary)}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on::after{left:22px}
+.opt-group{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.pill{padding:7px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--border);font-size:13px;color:var(--sub);cursor:pointer}
+.pill.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* 聊天页 */
+#chat{background:linear-gradient(180deg,#EEF3FF 0%,#F7F9FE 100%)}
+body.dark #chat{background:linear-gradient(180deg,#121826 0%,#171E2F 100%)}
+.chat-nav{display:flex;align-items:center;height:50px;padding:0 14px;flex-shrink:0;background:rgba(255,255,255,.55)}
+body.dark .chat-nav{background:rgba(24,30,46,.65)}
+.chat-back{font-size:25px;width:30px;color:var(--text);cursor:pointer;line-height:1}
+.chat-title{flex:1;font-size:18.5px;font-weight:800;color:var(--text);margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-more{font-size:24px;font-weight:700;color:var(--text);padding:0 4px;cursor:pointer;line-height:1}
+.chat-list{flex:1;overflow-y:auto;padding:6px 12px 8px;display:flex;flex-direction:column;gap:9px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.msg-time-sep{text-align:center;font-size:12px;color:var(--muted);margin:4px 0;user-select:none}
+.sys-tip{text-align:center;font-size:12px;color:var(--muted);margin:2px 0;user-select:none}
+.msg-row{display:flex;align-items:flex-start;gap:6px}
+.msg-row.me{justify-content:flex-end}
+.msg-av{width:30px;height:30px;font-size:13px;flex-shrink:0;border:none!important;box-shadow:none!important}
+.msg-av.me-av{background:var(--primary);color:#fff}
+.msg-av.ghost{visibility:hidden}
+.bub{max-width:74%;padding:8px 12px;border-radius:10px;font-size:15px;line-height:1.42;word-break:break-word;position:relative;cursor:pointer;user-select:none}
+.msg-row.bot .bub{background:var(--bubbleBot);color:var(--text);box-shadow:0 2px 8px rgba(30,36,51,.06);border-top-left-radius:4px}
+.msg-row.me .bub{background:var(--bubbleMe);color:#fff;box-shadow:0 4px 12px rgba(92,111,244,.22);border-top-right-radius:4px}
+.quote-in-bub{font-size:12px;opacity:.85;padding:3px 8px;margin-bottom:5px;border-left:3px solid currentColor;background:rgba(255,255,255,.16);border-radius:6px;line-height:1.35}
+.msg-row.bot .quote-in-bub{background:rgba(92,111,244,.08)}
+.bub img{max-width:165px;max-height:165px;border-radius:8px;display:block}
+.bub video{max-width:165px;border-radius:8px;display:block}
+
+.voice-bub{display:flex;align-items:center;gap:7px;min-width:88px;cursor:pointer}
+.voice-waves{display:flex;align-items:center;gap:2px;height:14px}
+.voice-waves i{display:block;width:2px;border-radius:2px;background:currentColor;opacity:.65;height:5px}
+.voice-waves i:nth-child(2){height:11px}
+.voice-waves i:nth-child(3){height:7px}
+.voice-bub.playing .voice-waves i{animation:vw .7s infinite ease-in-out}
+.voice-bub.playing .voice-waves i:nth-child(2){animation-delay:.15s}
+.voice-bub.playing .voice-waves i:nth-child(3){animation-delay:.3s}
+@keyframes vw{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.25)}}
+.voice-dur{font-size:12px;opacity:.85}
+.voice-stt{font-size:11px;opacity:.8;margin-left:4px;text-decoration:underline}
+.file-bub{display:flex;align-items:center;gap:9px;min-width:160px;max-width:220px;cursor:pointer}
+.file-ico{width:32px;height:32px;border-radius:8px;background:rgba(92,111,244,.15);color:var(--primary);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:15px}
+.msg-row.me .file-ico{background:rgba(255,255,255,.22);color:#fff}
+.file-info{min-width:0;flex:1}
+.file-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-size{font-size:11px;opacity:.75;margin-top:2px}
+
+.status-wrap{display:flex;align-items:center;justify-content:center;width:15px;flex-shrink:0;align-self:center}
+.status-sending{font-size:10px;color:var(--muted)}
+.status-failed{width:16px;height:16px;border-radius:50%;background:#ff3b30;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer}
+
+/* 底部栏：不用 backdrop-filter */
+.chat-bottom{background:var(--glass);border-top:1px solid var(--divider);flex-shrink:0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.quote-bar{display:none;align-items:center;gap:8px;padding:6px 12px;background:var(--card2);border-bottom:1px solid var(--divider);font-size:12px;color:var(--sub)}
+.quote-bar.on{display:flex}
+.quote-bar .q-text{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quote-bar .q-close{font-size:16px;cursor:pointer;padding:0 4px}
+.quick-bar{display:flex;gap:6px;overflow-x:auto;padding:6px 10px 2px;border-bottom:1px solid var(--divider);scrollbar-width:none}
+.quick-bar::-webkit-scrollbar{display:none}
+.quick-chip{flex-shrink:0;padding:4px 10px;border-radius:13px;background:var(--card2);border:1px solid var(--border);font-size:12px;color:var(--sub);cursor:pointer;white-space:nowrap}
+.quick-chip.add{color:var(--primary);font-weight:700}
+.chat-input-row{display:flex;align-items:center;gap:7px;padding:8px 12px 2px}
+.chat-input{flex:1;height:40px;border-radius:20px;border:1px solid var(--border);background:var(--card2);padding:0 14px;font-size:15px;color:var(--text);outline:none;min-width:0}
+.chat-input:focus{border-color:var(--primary);background:var(--card-solid)}
+.plus-btn{width:38px;height:38px;border-radius:50%;border:none;background:#EEF2FF;color:var(--primary);font-size:21px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;line-height:1}
+body.dark .plus-btn{background:#283352}
+.send-btn{height:38px;padding:0 14px;border-radius:19px;border:none;background:#D9E0F0;color:#fff;font-size:14px;font-weight:700;cursor:pointer;flex-shrink:0}
+body.dark .send-btn{background:#34405E}
+.send-btn.active{background:var(--primary)}
+.plus-panel{display:none;grid-template-columns:repeat(3,1fr);gap:12px 10px;padding:12px 18px 10px;animation:pageIn .2s ease}
+.plus-panel.open{display:grid}
+.panel-item{display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.panel-ico{width:50px;height:50px;border-radius:15px;background:#EEF2FF;color:var(--primary);display:flex;align-items:center;justify-content:center;margin-bottom:5px}
+body.dark .panel-ico{background:#283352}
+.panel-ico svg{width:21px;height:21px;stroke:var(--primary);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.panel-label{font-size:12px;color:var(--sub)}
+
+/* 弹窗/菜单 */
+.sheet-mask{position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:30;display:none;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s}
+.sheet-mask.on{display:flex;opacity:1}
+.sheet{width:100%;max-width:480px;background:var(--card-solid);border-radius:20px 20px 0 0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.14);transform:translateY(16px);transition:transform .22s ease;max-height:75vh;overflow-y:auto}
+.sheet-mask.on .sheet{transform:translateY(0)}
+.sheet-title{text-align:center;font-size:13px;color:var(--sub);padding:6px 0 10px}
+.sheet-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:6px 14px 10px}
+.sheet-item{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border-radius:12px;cursor:pointer}
+.sheet-item:active{background:var(--card2)}
+.sheet-ico{width:40px;height:40px;border-radius:14px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--primary);font-weight:700}
+.sheet-lbl{font-size:12px;color:var(--text);text-align:center}
+.sheet-cancel{margin:6px 14px 2px;text-align:center;padding:11px;border-radius:12px;background:var(--card2);color:var(--text);font-weight:700;cursor:pointer}
+
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .18s}
+.modal-mask.on{display:flex;opacity:1}
+.modal{width:100%;max-width:360px;background:var(--card-solid);border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.2);transform:scale(.96);transition:transform .18s}
+.modal-mask.on .modal{transform:scale(1)}
+.modal h3{margin:0 0 10px;font-size:16px;color:var(--text)}
+.modal .m-body{font-size:14px;color:var(--sub);line-height:1.6;max-height:50vh;overflow-y:auto}
+.modal .m-actions{display:flex;gap:10px;margin-top:14px}
+.img-viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity .18s}
+.img-viewer.on{display:flex;opacity:1}
+.img-viewer img{max-width:100%;max-height:78vh;border-radius:8px}
+.img-viewer .iv-bar{display:flex;gap:12px;margin-top:14px}
+.img-viewer .iv-btn{padding:8px 14px;border-radius:16px;background:rgba(255,255,255,.16);color:#fff;font-size:13px;border:none;cursor:pointer}
+.rec-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;padding:9px 16px;border-radius:18px;font-size:13px;z-index:60;display:none}
+.rec-toast.on{display:block}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bgHome" class="bg-layer"></div>
+  <div id="bgSettings" class="bg-layer"></div>
+
+  <!-- 首页 -->
+  <div id="home" class="v on">
+    <div class="home-top">
+      <div class="me-av-wrap" onclick="openSettings()">
+        <div class="av" id="homeMeAv">我</div>
+        <span class="me-dot" id="homeMeDot"></span>
+      </div>
+      <div class="me-info" onclick="openSettings()">
+        <div class="me-name" id="homeMeName">我</div>
+        <div class="me-status-row" id="homeStatusRow">
+          <span class="qq-status on">在线 · WiFi</span>
+        </div>
+      </div>
+      <div class="top-plus" onclick="openAdd()">＋</div>
+    </div>
+    <div id="bots"></div>
+    <button class="fab" onclick="openAdd()">＋ 添加机器人</button>
+  </div>
+
+  <!-- 添加 / 设置机器人 -->
+  <div id="form" class="v">
+    <div class="nav"><div class="back" onclick="home()">‹</div><div class="title" id="ftitle">添加机器人</div></div>
+    <div class="pick" onclick="pickBotAvatar()">
+      <div class="pv" id="pv">鱼</div><div class="cam">📷</div>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden onchange="pickAvatar(event)">
+    <div class="tip" id="tip">点击设置机器人头像</div>
+
+    <div class="st">机器人信息</div>
+    <div class="card"><div class="fl">机器人昵称</div><input class="in" id="fname" placeholder="鲸鱼娘"></div>
+
+    <div class="st" id="ctitle">连接设置（AstrBot 反向 WebSocket）</div>
+    <div class="card">
+      <div class="fl">服务器地址</div><input class="in" id="fhost" placeholder="IP 或域名">
+      <div class="hr"></div>
+      <div class="fl">端口</div><input class="in" id="fport" value="6199" placeholder="6199">
+      <div class="hr"></div>
+      <div class="fl">Token（没设可留空）</div><input class="in" id="ftoken" placeholder="反向 Websocket Token">
+    </div>
+
+    <div class="row">
+      <button class="btn bw" id="btest" onclick="test()">测试连接</button>
+      <button class="btn bb" id="bsave" onclick="save()">保存并添加</button>
+    </div>
+    <div class="row" id="delRow" style="display:none">
+      <button class="btn bd" onclick="deleteBot()">删除这个机器人</button>
+    </div>
+
+    <div class="card tut" id="tut">
+      <h3>配置教程</h3>
+      1. 部署 AstrBot（Docker 或一键脚本）<br>
+      2. 控制台 → 配置 → 消息平台 → 你的机器人 → 确保「启用」开着<br>
+      3. 记下「反向 Websocket 端口」（默认 <span class="chip">6199</span>）<br>
+      4. Docker 要有端口映射 <span class="chip">"6199:6199"</span>，防火墙放行 6199<br>
+      5. 填地址、端口、Token，点「测试连接」<br>
+      6. 成功后点「添加」，聊天页右上角「⋯」可修改
+    </div>
+  </div>
+
+  <!-- 设置页 -->
+  <div id="settings" class="v">
+    <div id="setMain">
+      <div class="set-nav"><div class="back" onclick="home()">‹</div><div class="set-title">设置</div></div>
+      <div class="set-card">
+        <div class="set-item" onclick="openSub('user')">
+          <div class="set-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-4 5-6 8-6s6.2 2 8 6"/></svg></div>
+          <div class="set-txt"><div class="set-name">用户设置</div><div class="set-desc">头像 · 昵称 · 身份 ID</div></div>
+          <div class="set-arrow">›</div>
+        </div>
+        <div class="set-item" onclick="openSub('notify')">
+          <div class="set-ico"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></div>
+          <div class="set-txt"><div class="set-name">消息通知</div><div class="set-desc" id="notifyDesc">已开启</div></div>
+          <div class="set-arrow">›</div>
+        </div>
+        <div class="set-item" onclick="openSub('theme')">
+          <div class="set-ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></svg></div>
+          <div class="set-txt"><div class="set-name">个性化与背景</div><div class="set-desc" id="themeDesc">字体 · 背景 · 夜间模式</div></div>
+          <div class="set-arrow">›</div>
+        </div>
+        <div class="set-item" onclick="openSub('assist')">
+          <div class="set-ico"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1116 0"/><path d="M12 12l4-3"/><circle cx="12" cy="12" r="2"/></svg></div>
+          <div class="set-txt"><div class="set-name">快捷短语</div><div class="set-desc">常用语与收藏表情管理</div></div>
+          <div class="set-arrow">›</div>
+        </div>
+        <div class="set-item" onclick="openSub('about')">
+          <div class="set-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="8" r=".8" fill="currentColor"/></svg></div>
+          <div class="set-txt"><div class="set-name">关于哦鲸鲸</div></div>
+          <div class="set-arrow">›</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 用户设置 -->
+    <div id="sub-user" class="sub-box">
+      <div class="set-nav"><div class="back" onclick="closeSub()">‹</div><div class="set-title">用户设置</div></div>
+      <div class="set-card" style="text-align:center;padding:18px">
+        <div class="pick" onclick="pickUserAvatarClick()" style="margin:0 auto">
+          <div class="pv" id="userAvPv" style="width:72px;height:72px;font-size:27px">我</div>
+          <div class="cam">📷</div>
+        </div>
+        <input type="file" id="userAvFile" accept="image/*" hidden onchange="pickUserAvatar(event)">
+        <div class="tip" style="margin-bottom:0">点击更换我的头像</div>
+      </div>
+      <div class="st">基本信息</div>
+      <div class="set-card">
+        <div class="fl">昵称</div>
+        <input class="in" id="userNameIn" placeholder="我">
+        <div class="hr"></div>
+        <div class="fl">身份 ID（AstrBot 靠它记住会话，别乱改）</div>
+        <input class="in" id="userIdIn" placeholder="10001" inputmode="numeric">
+      </div>
+      <div class="row">
+        <button class="btn bb" onclick="saveUserProfile()">保存用户设置</button>
+      </div>
+    </div>
+
+    <!-- 消息通知 -->
+    <div id="sub-notify" class="sub-box">
+      <div class="set-nav"><div class="back" onclick="closeSub()">‹</div><div class="set-title">消息通知</div></div>
+      <div class="set-card">
+        <div class="opt-row">
+          <div><div class="opt-label">桌面/系统通知</div><div class="opt-sub" id="notifyPermText">点击开启或授权</div></div>
+          <div class="switch" id="swNotify" onclick="toggleNotify()"></div>
+        </div>
+        <div class="opt-row">
+          <div><div class="opt-label">新消息震动</div><div class="opt-sub">收到机器人消息时震动提醒</div></div>
+          <div class="switch" id="swVibrate" onclick="toggleVibrate()"></div>
+        </div>
+        <div class="opt-row">
+          <div><div class="opt-label">提示音</div><div class="opt-sub">使用简短提示音</div></div>
+          <div class="switch" id="swSound" onclick="toggleSound()"></div>
+        </div>
+        <div class="opt-row">
+          <div><div class="opt-label">隐藏未读红点</div><div class="opt-sub">首页不显示未读数</div></div>
+          <div class="switch" id="swMuteBadge" onclick="toggleMuteBadge()"></div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn bw" onclick="testNotification()">发送测试通知</button>
+      </div>
+    </div>
+
+    <!-- 个性化与背景 -->
+    <div id="sub-theme" class="sub-box">
+      <div class="set-nav"><div class="back" onclick="closeSub()">‹</div><div class="set-title">个性化与背景</div></div>
+      <div class="set-card">
+        <div class="opt-row">
+          <div><div class="opt-label">夜间模式</div><div class="opt-sub">深色护眼主题</div></div>
+          <div class="switch" id="swDark" onclick="toggleDark()"></div>
+        </div>
+        <div class="opt-row" style="display:block">
+          <div class="opt-label" style="margin-bottom:8px">字体大小</div>
+          <div class="opt-group" id="fontGroup">
+            <div class="pill" data-fs="13px" onclick="setFont('13px')">小</div>
+            <div class="pill" data-fs="15px" onclick="setFont('15px')">标准</div>
+            <div class="pill" data-fs="17px" onclick="setFont('17px')">大</div>
+            <div class="pill" data-fs="19px" onclick="setFont('19px')">超大</div>
+          </div>
+        </div>
+        <div class="opt-row" style="display:block">
+          <div class="opt-label" style="margin-bottom:8px">聊天背景（独立，不影响主页）</div>
+          <div class="opt-group" id="bgGroup">
+            <div class="pill" data-bg="default" onclick="setChatBg('default')">默认浅蓝</div>
+            <div class="pill" data-bg="light" onclick="setChatBg('light')">纯净白</div>
+            <div class="pill" data-bg="warm" onclick="setChatBg('warm')">暖米色</div>
+            <div class="pill" data-bg="custom" onclick="pickChatBgClick()">相册选图</div>
+            <div class="pill" onclick="clearChatBg()">恢复默认</div>
+          </div>
+          <input type="file" id="bgFile" accept="image/*" hidden onchange="pickChatBg(event)">
+        </div>
+        <div class="opt-row" style="display:block">
+          <div class="opt-label" style="margin-bottom:8px">主界面背景（默认内置图4）</div>
+          <div class="opt-group">
+            <div class="pill" onclick="pickHomeBgClick()">相册选主界面背景</div>
+            <div class="pill" onclick="clearHomeBg()">恢复默认</div>
+          </div>
+          <input type="file" id="homeBgFile" accept="image/*" hidden onchange="pickHomeBg(event)">
+        </div>
+        <div class="opt-row" style="display:block">
+          <div class="opt-label" style="margin-bottom:8px">设置页背景（默认内置图2）</div>
+          <div class="opt-group">
+            <div class="pill" onclick="pickSetBgClick()">相册选设置背景</div>
+            <div class="pill" onclick="clearSetBg()">恢复默认</div>
+          </div>
+          <input type="file" id="setBgFile" accept="image/*" hidden onchange="pickSetBg(event)">
+        </div>
+      </div>
+    </div>
+
+    <!-- 快捷短语 -->
+    <div id="sub-assist" class="sub-box">
+      <div class="set-nav"><div class="back" onclick="closeSub()">‹</div><div class="set-title">快捷短语</div></div>
+      <div class="set-card" id="quickManageCard"></div>
+      <div class="row">
+        <button class="btn bw" onclick="reconnectAll()">一键全部重连</button>
+      </div>
+    </div>
+
+    <!-- 关于 -->
+    <div id="sub-about" class="sub-box">
+      <div class="set-nav"><div class="back" onclick="closeSub()">‹</div><div class="set-title">关于哦鲸鲸</div></div>
+      <div class="set-card" style="line-height:1.7;font-size:14px;color:var(--sub);padding:16px">
+        <div style="font-size:18px;font-weight:800;color:var(--text);margin-bottom:6px">哦鲸鲸</div>
+        <div>版本：v2.4 App 稳定版</div>
+        <div>协议：AstrBot 反向 WebSocket / OneBot v11</div>
+        <div>当前机器人数量：<span id="aboutBotCount" style="color:var(--text);font-weight:700">0</span></div>
+        <div>当前在线连接：<span id="aboutOnlineCount" style="color:#4CD964;font-weight:700">0</span></div>
+        <div class="hr"></div>
+        <div>说明：默认空白配置，不含任何私人服务器/Token/API Key。</div>
+      </div>
+      <div class="st">数据与备份</div>
+      <div class="set-card">
+        <div class="opt-row" onclick="exportBackup()" style="cursor:pointer">
+          <div><div class="opt-label">导出备份</div><div class="opt-sub">保存机器人配置与轻量记录</div></div>
+          <div class="set-arrow">›</div>
+        </div>
+        <div class="opt-row" onclick="document.getElementById('importFile').click()" style="cursor:pointer">
+          <div><div class="opt-label">导入备份</div><div class="opt-sub">从 JSON 文件恢复</div></div>
+          <div class="set-arrow">›</div>
+        </div>
+        <input type="file" id="importFile" accept=".json,application/json" hidden onchange="importBackup(event)">
+        <div class="opt-row" onclick="resetAll()" style="cursor:pointer">
+          <div><div class="opt-label" style="color:#e5484d">清空所有数据</div><div class="opt-sub">删除机器人与本地聊天缓存</div></div>
+          <div class="set-arrow">›</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 聊天页 -->
+  <
