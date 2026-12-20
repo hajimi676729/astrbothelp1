@@ -1,1 +1,9 @@
-
+{
+  "appId": "com.ojingjing.app",
+  "appName": "哦鲸鲸",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
