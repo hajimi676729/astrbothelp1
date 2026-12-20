@@ -1,0 +1,474 @@
+<！doctype html>
+<超文本标记语言 朗="zh-CN">
+<头>
+<元 字符集="UTF-8">
+<元 姓名="视口" 内容="宽度=设备宽度，初始比例=1，最大比例=1，用户可缩放=无，视口适合=覆盖">
+<元 姓名="主题-颜色" 内容="#EDF2FF">
+<标题>哦鲸鲸</标题>
+<风格>
+:根{
+  --bg1：#EDF2FF；--bg2:#F7F9FE;
+  --CARD:RGBA(255,255,255,.88); --卡-固体：#FFFFFF；--卡2:#F4F6FC;
+  --玻璃:RGBA(255,255,255,.75);
+  --text:#1E2433; --sub:#6E788D; --已静音:#9AA3B5;
+  --边界:#E3E8F4; --分频器：#EDF0F7；
+  --主:#5C6FF4; --主2：#6B7CFF；
+  --bubbleBot：#FFFFFF；--bubbleMe:#5C6FF4;
+  --fontSize:15PX;
+  --blur:10px;
+}
+body.dark{
+  --bg1:#111622; --bg2:#161C2B;
+  --card:rgba(30,38,56,.9); --card-solid:#1E2638; --card2:#263047;
+  --glass:rgba(24,30,46,.78);
+  --text:#EEF2FF; --sub:#A3AEC6; --muted:#7B87A1;
+  --border:#323D57; --divider:#2A334A;
+  --bubbleBot:#232C42; --bubbleMe:#5C6FF4;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;padding:0;height:100%;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 100%);color:var(--text);font-size:var(--fontSize);overflow:hidden}
+#app{max-width:480px;margin:0 auto;height:100%;position:relative;overflow:hidden;isolation:isolate}
+
+/* 背景层：不用 backdrop-filter，改用双层透明渐变+图片模拟虚化 */
+.bg-layer{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center;transition:opacity .3s}
+.bg-layer::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(237,242,255,.78),rgba(247,249,254,.9));pointer-events:none}
+body.dark .bg-layer::after{background:linear-gradient(180deg,rgba(17,22,34,.82),rgba(22,28,43,.92))}
+#bgHome{opacity:1;background-image:url('bg_home.jpg'),linear-gradient(180deg,#EDF2FF,#F7F9FE)}
+#bgSettings{opacity:0;background-image:url('bg_set.jpg'),linear-gradient(180deg,#EDF2FF,#F7F9FE)}
+body.on-settings #bgHome{opacity:0}
+body.on-settings #bgSettings{opacity:1}
+
+/* 页面过渡：保留淡入上滑 */
+.v{display:none;height:100%;overflow-y:auto;padding:14px 16px 96px;position:relative;z-index:1;opacity:0;transform:translateY(10px)}
+.v.on{display:block;opacity:1;transform:translateY(0);animation:pageIn .24s ease}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+#chat.v{display:none;padding:0;height:100%;flex-direction:column;background:transparent;overflow:hidden}
+#chat.v.on{display:flex;animation:pageIn .24s ease}
+
+.av{border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;overflow:hidden;flex-shrink:0}
+.av img{width:100%;height:100%;object-fit:cover}
+.dot{width:8px;height:8px;border-radius:50%;background:#4CD964;flex-shrink:0}
+.dot.off{background:#B0B8C9}
+.empty{text-align:center;color:var(--muted);font-size:14px;margin-top:44px}
+
+/* 首页 */
+.home-top{display:flex;align-items:center;gap:10px;margin:8px 0 14px}
+.me-av-wrap{position:relative;width:52px;height:52px;flex-shrink:0;cursor:pointer}
+.me-av-wrap .av{width:52px;height:52px;font-size:21px;border:none;box-shadow:0 4px 12px rgba(92,111,244,.25)}
+.me-dot{position:absolute;right:1px;bottom:1px;width:13px;height:13px;border-radius:50%;background:#4CD964;border:2px solid #fff}
+.me-dot.off{background:#B0B8C9}
+.me-info{flex:1;min-width:0;cursor:pointer}
+.me-name{font-size:18px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me-status-row{display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap}
+.qq-status{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--sub);background:rgba(255,255,255,.78);padding:2px 8px;border-radius:10px}
+body.dark .qq-status{background:rgba(38,48,71,.78)}
+.qq-status.on{color:#2eb85c;font-weight:700}
+.qq-status.warn{color:#e67e22;font-weight:700}
+.qq-status.btn{cursor:pointer;color:var(--primary);font-weight:700}
+.top-plus{width:36px;height:36px;border-radius:50%;background:var(--glass);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--text);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+
+#bots{显示：flex；flex方向：列；间距：10px；右填充：4px}
+。卡片{background:var(--CARD)；边框半径：16px；填充：10px 12px；box-shadow:03px12px rgba(30,36,51,.06)}
+。bot{显示：弹性；对齐项目：居中；光标：指针；宽度：100%；位置：相对}
+。bot-av{position:relative；width:44px；height:44px；flex-shrink:0}
+.bot-av.av{宽度：44px；高度：44px；字体大小：18px}
+。bot-dot{position:absolute；top：-2px；左：-2px；宽：10px；高度：10px；边界半径：50%；背景：#4CD964；边框：2px实体变量(--card-solid)}
+.bot-dot.off{background：#B0B8C9}
+。bot-main{flex:1；左边距：10px；最小宽度：0}
+.bot-name{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bot-last{font-size:12.5px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+。bot-time{font-size:11.5px；颜色：var(--muted)；自对齐：flex-start；左边距：6px；flex-shrink:0}
+。未读{position:absolute；右：-2px；底：-2px；最小宽度：17px；高度：17px；边距：04px；边框半径：9px；背景：#ff3b30；颜色：#fff；字体大小：10px；字体粗细：800；显示：flex；对齐项目：居中；对齐内容：居中；边框：2px实心var(--card-solid)}
+。静音标签{font-size:10px；颜色：var(--muted)；边框：1px实线变量(--border)；边框半径：5px；填充：04px；左边距：4px}
+。Fab{position:fixed；left:50%；translateX(-50%)；底部：22px；宽度：calc(100%-36px)；最大宽度：444px；高度：50px；边界半径：25px；背景：var(--primary)；颜色：#fff；边框：无；font-size:15px；font-weight:800；box-shadow:08px20px rgba(92，111，244，.34)；z索引：9；光标：指针；过渡：变换。15s}
+.fab：活动{transform:translateX(-50%)比例(.97)}
+
+/* 表单 */
+。NAV{显示：flex；对齐项目：居中；填充：6px012px}
+。后{font-size:26px；width:34px；光标：指针；颜色：var(--text)；行高：1}
+.title{font-size:20px;font-weight:800}
+。拾取{位置：相对；宽度：100px；高度：100px；边距：0自动；光标：指针}
+.pv{宽度：88px；高度：88px；页边距：6px auto;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;overflow:hidden;border:none;box-shadow:06px16px rgba(92,111,244,.25)}
+.pv img{width:100%；height:100%；object-fit:cover}
+。Cam{位置：绝对；右：6px；底：4px；宽：28px；高度：28px；边界半径：50%；背景：var(--primary)；颜色：#fff；边框：2px固体#fff；显示：flex；对齐项目：居中；对齐内容：居中；字体大小：12px}
+。提示{text-align：居中；字体大小：13px；颜色：var(--sub)；边距：4px 014px}
+.st{font-size:14px;color:var(--sub);font-weight:600;margin:14px 0 8px 2px}
+.fl{font-size:13px;color:var(--sub);font-weight:600;margin-bottom:7px}
+.in{width:100%;height:44px;border-radius:13px;border:1px solid var(--border);background:var(--card2);padding:0 13px;font-size:15px;color:var(--text);outline:none}
+.in：焦点{边框颜色：var(--primary)}
+。HR{高度：1px；背景：var(--divider)；边距：12px0}
+.row{显示：flex；间距：12px；页边距顶部：16px}
+。BTN{flex:1；高度：46px；边框半径：14px；字体大小：15px；字体粗细：800；边框：无；光标：指针；过渡：变换。15s}
+.btn：活动{transform:scale(.97)}
+。BW{background:var(--card-solid)；颜色：var(--text)；box-shadow:02px8px rgba(30,36,51,.08)}
+.bb{background:var(--primary);color:#fff;box-shadow:0 6px 16px rgba(92,111,244,.3)}
+.BD{background：#ffe9e9；color：#e5484d}
+.tut{margin-top:16px;font-size:13px;color:var(--sub);line-height:1.8}
+.tut h3{font-size:15px；color:var(--text)；页边距：008px}
+。chip{color:var(--primary)；背景：#E8EDFF；填充：1px 6px；边界半径：6px}
+
+/* 设置页 */
+#settings{background:transparent}
+。set-nav{显示：flex；对齐项目：居中；填充：4px016px}
+。集标题{font-size:20px；font-weight:800；margin-left:6px}
+。set-card{background:var(--glass)；边框半径：20px；填充：4px 14px；框阴影：04px18px rgba(30，36，51，.08)；边框：1px实心rgba(255,255,255,.5)}
+body.dark.set-card{border-color:rgba(255，255，255，0.08)}
+。集合项目{显示：flex；对齐项目：居中；填充：14px 2px；border-bottom:1px实体变量(--divider)；光标：指针}
+.set-item：最后一个子项{border-bottom:none}
+.set-ico{width:38px;height:38px;border-radius:11px;background:rgba(92,111,244,.14);color:var(--primary);display:flex;align-items:center;justify-content:center;margin-right:12px;flex-shrink:0}
+。set-ico SVG{width:19px；height:19px；stroke:var(--primary)；fill:none；stroke-width:1.9；stroke-linecap:round；stroke-linejoin:round}
+.set-txt{flex:1}
+.set-name{font-size:15.5px;font-weight:700;color:var(--text)}
+.set-desc{font-size:12px;color:var(--sub);margin-top:3px}
+.set-Arrow{font-size:18px；color：#B6BFD0}
+.子框{显示：无}
+.sub-box.on{display:block;animation:pageIn .2s ease}
+.opt-row{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;border-bottom:1px solid var(--divider)}
+.opt-row:last-child{border-bottom:none}
+.opt-label{font-size:15px;color:var(--text);font-weight:600}
+.opt-sub{font-size:12px;color:var(--sub);margin-top:2px}
+.switch{width:44px;height:25px;border-radius:13px;background:#CBD3E4;position:relative;cursor:pointer;transition:.2s;flex-shrink:0}
+.switch.on{background:var(--primary)}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on::after{left:22px}
+.opt-group{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.pill{padding:7px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--border);font-size:13px;color:var(--sub);cursor:pointer}
+.pill.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* 聊天页 */
+#chat{background:linear-gradient(180deg,#EEF3FF 0%,#F7F9FE 100%)}
+body.dark #chat{background:linear-gradient(180deg,#121826 0%,#171E2F 100%)}
+.chat-nav{display:flex;align-items:center;height:50px;padding:0 14px;flex-shrink:0;background:rgba(255,255,255,.55)}
+body.dark .chat-nav{background:rgba(24,30,46,.65)}
+.chat-back{font-size:25px;width:30px;color:var(--text);cursor:pointer;line-height:1}
+.chat-title{flex:1;font-size:18.5px;font-weight:800;color:var(--text);margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-more{font-size:24px;font-weight:700;color:var(--text);padding:0 4px;cursor:pointer;line-height:1}
+.chat-list{flex:1;overflow-y:auto;padding:6px 12px 8px;display:flex;flex-direction:column;gap:9px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.msg-time-sep{text-align:center;font-size:12px;color:var(--muted);margin:4px 0;user-select:none}
+.sys-tip{text-align:center;font-size:12px;color:var(--muted);margin:2px 0;user-select:none}
+.msg-row{display:flex;align-items:flex-start;gap:6px}
+.msg-row.me{justify-content:flex-end}
+.msg-av{width:30px;height:30px;font-size:13px;flex-shrink:0;border:none!important;box-shadow:none!important}
+.msg-av.me-av{background:var(--primary);color:#fff}
+.msg-av.ghost{visibility:hidden}
+.bub{max-width:74%;padding:8px 12px;border-radius:10px;font-size:15px;line-height:1.42;word-break:break-word;position:relative;cursor:pointer;user-select:none}
+.msg-row.bot .bub{background:var(--bubbleBot);color:var(--text);box-shadow:0 2px 8px rgba(30,36,51,.06);border-top-left-radius:4px}
+.msg-row.me .bub{background:var(--bubbleMe);color:#fff;box-shadow:0 4px 12px rgba(92,111,244,.22);border-top-right-radius:4px}
+.quote-in-bub{font-size:12px;opacity:.85;padding:3px 8px;margin-bottom:5px;border-left:3px solid currentColor;background:rgba(255,255,255,.16);border-radius:6px;line-height:1.35}
+.msg-row.bot .quote-in-bub{background:rgba(92,111,244,.08)}
+.bub img{max-width:165px;max-height:165px;border-radius:8px;display:block}
+.bub video{max-width:165px;border-radius:8px;display:block}
+
+.voice-bub{display:flex;align-items:center;gap:7px;min-width:88px;cursor:pointer}
+.voice-waves{display:flex;align-items:center;gap:2px;height:14px}
+.voice-waves i{display:block;width:2px;border-radius:2px;background:currentColor;opacity:.65;height:5px}
+.voice-waves i:nth-child(2){height:11px}
+.voice-waves i:nth-child(3){height:7px}
+.voice-bub.playing .voice-waves i{animation:vw .7s infinite ease-in-out}
+.voice-bub.playing .voice-waves i:nth-child(2){animation-delay:.15s}
+.voice-bub.playing .voice-waves i:nth-child(3){animation-delay:.3s}
+@keyframes vw{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.25)}}
+.voice-dur{font-size:12px;opacity:.85}
+.voice-stt{font-size:11px;opacity:.8;margin-left:4px;text-decoration:underline}
+.file-bub{display:flex;align-items:center;gap:9px;min-width:160px;max-width:220px;cursor:pointer}
+.file-ico{width:32px;height:32px;border-radius:8px;background:rgba(92,111,244,.15);color:var(--primary);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:15px}
+。msg-row。我。file-ico{background:rgba(255，255，255，.22)；color：#fff}
+.file-info{最小宽度：0；弹性：1}
+.file-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+。文件大小{font-size:11px；不透明度：.75；页边距顶部：2px}
+
+。状态环绕{显示：弹性；对齐项目：居中；对齐-内容：居中；宽度：15px；弹性收缩：0；自对齐：居中}
+.status-sending{font-size:10px;color:var(--muted)}
+.status-failed{width:16px;height:16px;border-radius:50%;background:#ff3b30;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer}
+
+/* 底部栏：不用 backdrop-filter */
+。chat-bottom{background:var(--glass)；border-top:1px固体var(--divider)；弹性收缩：0；底填充：calc(16px+env(安全区域-插入-底部)}
+。引号列{显示：无；对齐项目：居中；间距：8px；填充：6px 12px；背景：var(--card2)；下边框：1px实心var(--divider)；字体大小：12px；颜色：var(--sub)}
+.quote-bar.on{display:flex}
+。引号栏。q-text{flex:1；空白：noWrap；溢出：隐藏；text-溢出：省略号}
+。引号栏。Q-close{font-size:16px；游标：指针；填充：04px}
+。快速栏{display:flex；gap:6px；overflow-x:auto；padding:6px 10px2px；border-bottom:1px solid var(--divider)；scrollbar-width:none}
+.quick-bar：：-webkit-scrollbar{显示：无}
+.quick-chip{flex-shrink:0;padding:4px 10px;border-radius:13px;background:var(--card2);border:1px solid var(--border);font-size:12px;color:var(--sub);cursor:pointer;white-space:nowrap}
+。快速芯片。添加{color:var(--primary)；font-weight:700}
+。chat-input-row{display:flex；align-items:center；gap:7px；padding:8px 12px2px}
+.chat-input{flex:1;height:40px;border-radius:20px;border:1px solid var(--border);background:var(--card2);padding:0 14px;font-size:15px;color:var(--text);outline:none;min-width:0}
+。聊天输入：焦点{边框颜色：var(--primary)；背景：var(--card-solid)}
+.plus-btn{width:38px;height:38px;border-radius:50%;border:none;background:#EEF2FF;color:var(--primary);font-size:21px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;line-height:1}
+body.dark.plus-btn{background：#283352}
+。send-btn{height:38px；padding:014px；border-radius:19px；border:none；背景：#D9E0F0；颜色：#fff；字体大小：14px；字体粗细：700；光标：指针；弹性收缩：0}
+body.dark.send-btn{background：#34405E}
+.send-btn.active{background:var(--primary)}
+。plus-panel{显示：无；网格模板列：重复(3，1fr)；间距：12px 10px；填充：12px18px10px；动画：pagein.2s easy}
+.plus-panel.open{display:grid}
+。面板项目{显示：弹性；弹性方向：列；对齐项目：居中；光标：指针}
+.panel-ico{width:50px;height:50px;border-radius:15px;background:#EEF2FF;color:var(--primary);display:flex;align-items:center;justify-content:center;margin-bottom:5px}
+body.dark.panel-ico{background：#283352}
+。panel-ico SVG{宽度：21px；高度：21px；笔触：var(--primary)；填充：无；笔触宽度：1。8；stroke-linecap：倒圆；stroke-linejoin：倒圆
+.panel-label{font-size:12px；color:var(--sub)}
+
+/* 弹窗/菜单 */
+.sheet-mask{position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:30;display:none;align-items:flex-end;justify-content:center;opacity:0;transition:opacity.2s}
+.sheet-mask.on{显示：flex；不透明度：1}
+。工作表{width:100%；最大宽度：480px；背景：var(--card-solid)；边框半径：20px20px00；填充：10px0cal(10px+env(安全区域-插入-底部))；框阴影：0-6px24px RGBA(0，0，0，.14)；变换：translateY(16px)；过渡：变换.22s easure；max-height:75vh；overflow-y:auto}
+.sheet-mask.on.sheet{transform:translateY(0)}
+。工作表标题{text-align:center；字体大小：13px；颜色：var(--sub)；填充：6px010px}
+。sheet-grid{显示：网格；网格-模板-列：重复(4，1fr)；间距：10px；填充：6px14px10px}
+。图纸项目{显示：弹性；弹性方向：列；对齐项目：居中；间距：5px；填充：8px 4px；边界半径：12px；光标：指针}
+.sheet-item:active{background:var(--card2)}
+.sheet-ico{width:40px;height:40px;border-radius:14px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--primary);font-weight:700}
+.sheet-lbl{font-size:12px;color:var(--text);text-align:center}
+.sheet-cancel{页边距：6px14px2px；文本对齐：居中；填充：11px；边界半径：12px；背景：var(--card2)；颜色：var(--text)；字体粗细：700；光标：指针}
+
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity.18s}
+.modal-mask.on{显示：flex；不透明度：1}
+。模态{宽度：100%；最大宽度：360px；背景：var(--card-solid)；边框半径：18px；填充：16px；框阴影：010px30px RGBA(0，0，0，.2)；变换：缩放(.96)；过渡：转换。18s}
+.modal-mask.on.modal{transform:scale(1)}
+.modal h3{边距：0010px；字体大小：16px；颜色：var(--text)}
+。模态的。m-body{font-size:14px；颜色：var(--sub)；线条高度：1。6；max-height:50vh；overflow-y:auto}
+。模态的。M-动作{显示：flex；间隙：10px；页边距顶部：14px}
+.img-viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity.18s}
+.img-viewer.on{display:flex；不透明度：1}
+。img-viewer IMG{最大宽度：100%；最大高度：78vh；边界半径：8px}
+。img-viewer。iv-bar{显示：flex；间隙：12px；页边距顶部：14px}
+.img-viewer.iv-btn{填充：8px 14px；边界半径：16px；背景：rgba(255，255，255，.16)；颜色：#fff；字体大小：13px；边框：无；光标：指针}
+。rec-toast{position:fixed；left:50%；bottom:96px；translateX(-50%)；背景：rgba(0，0，0，.78)；颜色：#fff；填充：9px 16px；边框半径：18px；字体大小：13px；z索引：60；显示：无}
+.rec-toast.on{display:block}
+</风格>
+</头>
+<身体>
+<div 身份标识="应用程序">
+  <div 身份标识="bgHome" 班级="bg层"></div>
+  <div 身份标识="bgSettings" 班级="bg层"></div>
+
+  <!-- 首页 -->
+  <div 身份标识="主页" 班级="v开">
+    <div 班级="首页">
+      <div 班级="me-av-wrap" onClick="OpenSettings()">
+        <div 班级="av" 身份标识="homeMeAv">我</div>
+        <跨度 班级="me-dot" 身份标识="homeMeDot"></跨度>
+      </div>
+      <div 班级="我的信息" onClick="OpenSettings()">
+        <div 班级="me-name" 身份标识="homeMeName">我</div>
+        <div 班级="me-status-row" 身份标识="homeStatusRow">
+          <跨度 班级="qq-status on">在线 · WiFi</跨度>
+        </div>
+      </div>
+      <div 班级="顶级+" onClick="openAdd()">＋</div>
+    </div>
+    <div id="bots"></div>
+    <button class="fab" onclick="openAdd()">＋ 添加机器人</button>
+  </div>
+
+  <!-- 添加 / 设置机器人 -->
+  <div id="form" class="v">
+    <div class="nav"><div class="back" onclick="home()">‹</div><div class="title" id="ftitle">添加机器人</div></div>
+    <div class="pick" onclick="pickBotAvatar()">
+      <div class="pv" id="pv">鱼</div><div class="cam">📷</div>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden onchange="pickAvatar(event)">
+    <div class="tip" id="tip">点击设置机器人头像</div>
+
+    <div class="st">机器人信息</div>
+    <div class="card"><div class="fl">机器人昵称</div><input class="in" id="fname" placeholder="鲸鱼娘"></div>
+
+    <div class="st" id="ctitle">连接设置（AstrBot 反向 WebSocket）</div>
+    <div class="card">
+      <div class="fl">服务器地址</div><input class="in" id="fhost" placeholder="IP 或域名">
+      <div class="hr"></div>
+      <div class="fl">端口</div><input class="in" id="fport" value="6199" placeholder="6199">
+      <div class="hr"></div>
+      <div class="fl">Token（没设可留空）</div><input class="in" id="ftoken" placeholder="反向 Websocket Token">
+    </div>
+
+    <div class="row">
+      <button class="btn bw" id="btest" onclick="test()">测试连接</button>
+      <button class="btn bb" id="bsave" onclick="save()">保存并添加</button>
+    </div>
+    <div 班级="行" id="delRow" 风格="display:无">
+      <button 班级="btn bd" onclick="deleteBot()">删除这个机器人</button>
+    </div>
+
+    <div 班级="card tut" id="tut">
+      <h3>配置教程</h3>
+      1. 部署 AstrBot（Docker 或一键脚本）<br>
+      2. 控制台 → 配置 → 消息平台 → 你的机器人 → 确保「启用」开着<br>
+      3. 记下「反向 Websocket 端口」（默认 <span 班级="芯片">6199</span>）<br>
+      4. Docker 要有端口映射 <span 班级="芯片">"6199:6199"</span>，防火墙放行 6199<br>
+      5. 填地址、端口、Token，点「测试连接」<br>
+      6. 成功后点「添加」，聊天页右上角「⋯」可修改
+    </div>
+  </div>
+
+  <!-- 设置页 -->
+  <div 身份标识="设置" 班级="v">
+    <div 身份标识="setMain">
+      <div 班级="set-nav"><div 班级="返回" onClick="首页()">‹</div><div 班级="设置标题">设置</div></div>
+      <div 班级="集卡">
+        <div 班级="设置项目" onClick="openSub('用户')">
+          <div 班级="set-ico"><SVG 检视方块="0 0 24 24"><圆 CX="12" Cy="8" r="4"/><路径 d="M4 20c1.8-4 5-6 8-6s6.2 2 8 6"/></SVG></div>
+          <div 班级="set-txt"><div 班级="set-name">用户设置</div><div 班级="set-desc">头像 · 昵称 · 身份 ID</div></div>
+          <div 班级="设置箭头">›</div>
+        </div>
+        <div 班级="设置项目" onClick="openSub('通知')">
+          <div 班级="set-ico"><SVG 检视方块="0 0 24 24"><路径 d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><路径 d="M10 21h4"/></SVG></div>
+          <div 班级="set-txt"><div 班级="set-name">消息通知</div><div 班级="set-desc" 身份标识="notifyDesc">已开启</div></div>
+          <div 班级="设置箭头">›</div>
+        </div>
+        <div 班级="设置项目" onClick="openSub('主题')">
+          <div 班级="set-ico"><SVG 检视方块="0 0 24 24"><路径 d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3L12 3z"/><路径 d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></SVG></div>
+          <div 班级="set-txt"><div 班级="set-name">个性化与背景</div><div 班级="set-desc" 身份标识="themeDesc">字体 · 背景 · 夜间模式</div></div>
+          <div 班级="设置箭头">›</div>
+        </div>
+        <div 班级="设置项目" onClick="openSub('协助')">
+          <div 班级="set-ico"><SVG 检视方块="0 0 24 24"><路径 d="M4 12a8 8 0 1116 0"/><路径 d="M12 12l4-3"/><圆 CX="12" Cy="12" r="2"/></SVG></div>
+          <div 班级="set-txt"><div 班级="set-name">快捷短语</div><div 班级="set-desc">常用语与收藏表情管理</div></div>
+          <div 班级="设置箭头">›</div>
+        </div>
+        <div 班级="设置项目" onClick="openSub('关于')">
+          <div 班级="set-ico"><SVG 检视方块="0 0 24 24"><圆 CX="12" Cy="12" r="9"/><路径 d="M12 11v6"/><圆 CX="12" Cy="8" r=".8" 填满="当前颜色"/></SVG></div>
+          <div 班级="set-txt"><div 班级="set-name">关于哦鲸鲸</div></div>
+          <div 班级="设置箭头">›</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 用户设置 -->
+    <div 身份标识="子用户" 班级="子框">
+      <div 班级="set-nav"><div 班级="返回" onClick="closeSub()">‹</div><div 班级="设置标题">用户设置</div></div>
+      <div 班级="集卡" 风格="文本对齐:中心;填充:18PX">
+        <div 班级="挑选" onClick="pickUserAvatarClick()" 风格="边缘:0 自动">
+          <div 班级="pv" 身份标识="userAvPv" 风格="宽度：72px；高度：72px；字体大小：27PX">我</div>
+          <div 班级="凸轮">📷</div>
+        </div>
+        <输入 类型="文件" 身份标识="userAvFile" 接受="图像/*" 隐藏的 onChange="pickUserAvatar(事件)">
+        <div 班级="提示" 风格="底边距:0">点击更换我的头像</div>
+      </div>
+      <div 班级="st">基本信息</div>
+      <div 班级="集卡">
+        <div 班级="fl">昵称</div>
+        <输入 班级="在" 身份标识="userNameIn" 占位符="我">
+        <div 班级="hr"></div>
+        <div 班级="fl">身份 ID（AstrBot 靠它记住会话，别乱改）</div>
+        <输入 班级="在" 身份标识="userIdIn" 占位符="10001" 输入模式="数字">
+</div>
+      <div 班级="行">
+        <按钮 班级="btn bb" onClick="saveUserProfile()">保存用户设置</按钮>
+      </div>
+</div>
+
+    <!-- 消息通知 -->
+    <div 身份标识="子通知" 班级="子框">
+      <div 班级="set-nav"><div 班级="返回" onClick="closeSub()">‹</div><div 班级="设置标题">消息通知</div></div>
+      <div 班级="集卡">
+        <div 班级="opt-row">
+          <div><div 班级="可选标签">桌面/系统通知</div><div 班级="opt-sub" 身份标识="notifyPermText">点击开启或授权</div></div>
+          <div 班级="开关" 身份标识="swNotify" onClick="toggleNotify()"></div>
+        </div>
+        <div 班级="opt-row">
+          <div><div 班级="可选标签">新消息震动</div><div 班级="opt-sub">收到机器人消息时震动提醒</div></div>
+          <div 班级="开关" 身份标识="swVibrate" onClick="toggleVibrate()"></div>
+        </div>
+        <div 班级="opt-row">
+          <div><div 班级="可选标签">提示音</div><div 班级="opt-sub">使用简短提示音</div></div>
+          <div 班级="开关" 身份标识="swSound" onClick="toggleSound()"></div>
+<！doctypediv
+        <div 班级="opt-row">
+          <div><div 班级="可选标签">隐藏未读红点</div><div 班级="opt-sub">首页不显示未读数</div></div>
+          <div 班级="开关" 身份标识="swMuteBadge" onClick="toggleMuteBadge()"toggleMuteBadge()"></div>
+        </div>
+      </div>
+      <div 班级="行">
+        <按钮 班级="btn bw" onClick="testNotification()"testNotification()">发送测试通知</按钮>
+      </div>
+    </div>
+
+    <!-- 个性化与背景 -->
+    <div 身份标识="子主题" 班级="子框">
+      <div 班级="set-nav"><div 班级="返回" onClick="closeSub()"closeSub()">‹</div><div 班级="设置标题">个性化与背景</div></div>
+      <div 班级="集卡">
+        <div 班级="opt-row">
+          <div><div 班级="可选标签">夜间模式</div><div 班级="opt-sub">深色护眼主题</div></div>
+          <div 班级="开关" 身份标识="swDark" onClick="toggleDark()"toggleDark()"></div>
+        </div>
+</<div 班级="opt-row" 风格="显示：块"显示:屏蔽">
+          <div 班级="可选标签" 风格="底边距：8px">字体大小</div>
+          <div 班级="opt-group" 身份标识="fontGroup">
+            <div 班级="pill" data-fs="13px" onClick="setfont('13px')">小</div>
+            <div 班级="pill" data-fs="15px" onClick="setfont('15px')">标准</div>
+            <div 班级="pill" data-fs="17px" onClick="setfont('17px')">大</div>
+            <div 班级="pill" data-fs="19px" onClick="setfont('19px')">超大</div>
+          </div>
+        </div>
+        <div 班级="opt-row" 风格="显示:屏蔽">
+          <div 班级="可选标签" 风格="底边距：8px">聊天背景（独立，不影响主页）</div>
+          <div 班级="opt-group" 身份标识="bgGroup">
+            <div 班级="pill" data-bg="默认" onClick="setChatBg('默认')">默认浅蓝</div>
+            <div 班级="pill" data-bg="轻" onClick="setChatBg('灯光')">纯净白</div>
+            <div 班级="pill" data-bg="温暖" onClick="setChatBg('暖')">暖米色</div>
+            <div 班级="pill" data-bg="自定义" onClick="pickChatBgClick()">相册选图</div>
+            <div 班级="pill" onClick="clearChatBg()">恢复默认</div>
+          </div>
+          <输入 类型="文件" 身份标识="bg文件" 接受="图像/*" 隐藏的 onChange="pickChatBg(事件)">
+        </div>
+        <div 班级="opt-row" 风格="显示:屏蔽">
+          <div 班级="可选标签" 风格="底边距：8px">主界面背景（默认内置图4）</div>
+          <div 班级="opt-group">
+            <div 班级="pill" onClick="pickHomeBgClick()">相册选主界面背景</div>
+            <div 班级="pill" onClick="clearHomeBg()">恢复默认</div>
+          </div>
+          <输入 类型="文件" 身份标识="homeBgFile" 接受="图像/*" 隐藏的 onChange="pickHomeBg(事件)">
+        </div>
+        <div 班级="opt-row" 风格="显示:屏蔽">
+          <div 班级="可选标签" 风格="底边距：8px">设置页背景（默认内置图2）</div>
+          <div 班级="opt-group">
+            <div 班级="pill" onClick="pickSetBgClick()">相册选设置背景</div>
+            <div 班级="pill" onClick="clearSetBg()">恢复默认</div>
+          </div>
+          <输入 类型="文件" 身份标识="setBgFile" 接受="图像/*" 隐藏的 onChange="pickSetBg(事件)">
+        </div>
+</div>
+</div>
+
+    <!-- 快捷短语 -->
+    <div 身份标识="辅助" 班级="子框">
+      <div 班级="set-nav"><div 班级="返回" onClick="closeSub()">‹</div><div 班级="设置标题">快捷短语</div></div>
+      <div 班级="集卡" 身份标识="quickManageCard"></div>
+      <div 班级="行">
+        <按钮 班级="btn bw" onClick="重新连接全部()">一键全部重连</按钮>
+      </div>
+    </div>
+
+    <!-- 关于 -->
+    <div 身份标识="子关于" 班级="子框">
+      <div 班级="set-nav"><div 班级="返回" onClick="closeSub()">‹</div><div 班级="设置标题">关于哦鲸鲸</div></div>
+      <div 班级="集卡" 风格="线高:1.7;字体大小:14PX;颜色:var(--sub);填充:16PX">
+        <div 风格="字体大小:18PX;字体粗细:800;颜色:var(--text);底边距:6PX">哦鲸鲸</div>
+        <div>版本：v2.4 App 稳定版</div>
+        <div>协议：AstrBot反向WebSocket/OneBot v11</div>
+        <div>当前机器人数量：<跨度 身份标识="aboutBotCount" 风格="颜色：var(--text)；字体粗细：700">0</跨度></div>
+        <div>当前在线连接：<跨度 身份标识="关于OnlineCount" 风格="颜色:#4CD964;字体粗细:700">0</跨度></div>
+        <div 班级="hr"></div>
+        <div>说明：默认空白配置，不含任何私人服务器/Token/API Key。</div>
+      </div>
+      <div 班级="st">数据与备份</div>
+      <div 班级="集卡">
+        <div 班级="opt-row" onClick="exportBackup()" 风格="光标:指针">
+          <div><div 班级="可选标签">导出备份</div><div 班级="opt-sub">保存机器人配置与轻量记录</div></div>
+          <div 班级="设置箭头">›</div>
+        </div>
+        <div 班级="opt-row" onClick="文档.getElementById('ImportFile')。点击()" 风格="光标:指针">
+          <div><div 班级="可选标签">导入备份</div><div 班级="opt-sub">从 JSON 文件恢复</div></div>
+          <div 班级="设置箭头">›</div>
+        </div>
+        <输入 类型="文件" 身份标识="ImportFile" 接受=".json，应用程序/json" 隐藏的 onChange="importBackup(事件)">
+        <div 班级="opt-row" onClick="resetAll()" 风格="光标:指针">
+          <div><div 班级="可选标签" 风格="颜色:#e5484d">清空所有数据</div><div 班级="opt-sub">删除机器人与本地聊天缓存</div></div>
+          <div 班级="设置箭头">›</div>
+        </div>
+      </div>
+    </div>
+</div>
+
+  <! -- 聊天页 -->
+</div>
